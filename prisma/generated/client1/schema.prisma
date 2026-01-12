@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/client1"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Interview {
+  id              String   @id
+  userEmail       String
+  jobDescription  String
+  aiQuestionnaire Json
+  sessionId       String   @unique
+  createdAt       DateTime @default(now())
+  rating          Json?
+  transcript      Json?
+}
