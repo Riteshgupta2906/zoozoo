@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
 import { motion } from "motion/react";
 import { 
@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { RecordingPlayer } from "./RecordingPlayer";
 
 const JsonNode = ({ label, value, isLast }) => {
   if (value === null) return <div><span className="text-purple-600">"{label}"</span>: <span className="text-slate-500">null</span>{!isLast && ","}</div>;
@@ -80,9 +81,33 @@ const JsonViewer = ({ data }) => {
   );
 };
 
-export function ChatHistoryViewer({ report }) {
+export function ChatHistoryViewer({ report,sessionId }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [recordingUrl, setRecordingUrl] = useState(null);
+  const [activeItemIndex, setActiveItemIndex] = useState(-1);
+  const itemRefs = useRef({});
+  const listRef = useRef(null);
+
+  useEffect(() => {
+    if (!sessionId) return;
+    const fetchRecording = async () => {
+      try {
+        const res = await fetch("/api/recordings/sas", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setRecordingUrl(data.url);
+        }
+      } catch (e) {
+        console.error("Failed to fetch recording", e);
+      }
+    };
+    fetchRecording();
+  }, [sessionId]);
 
   if (!report || !report.chat_history || !report.chat_history.items) {
     return (
@@ -110,9 +135,41 @@ export function ChatHistoryViewer({ report }) {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+  const handleTimeUpdate = (time) => {
+    // Find index of item where item.created_at <= time
+    // Items are sorted chronologically
+    let newIndex = -1;
+    for (let i = 0; i < items.length; i++) {
+        const itemTime = items[i].created_at - startTime;
+        if (time >= itemTime) {
+            newIndex = i;
+        } else {
+            break; 
+        }
+    }
+    
+    setActiveItemIndex(prev => (prev !== newIndex ? newIndex : prev));
+  };
 
+  // Auto-scroll effect - runs only when active item changes
+  useEffect(() => {
+    if (activeItemIndex >= 0 && itemRefs.current[activeItemIndex]) {
+        itemRefs.current[activeItemIndex].scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+    }
+  }, [activeItemIndex]);
   return (
-    <div className="h-[600px] flex flex-col border rounded-lg overflow-hidden bg-white shadow-sm">
+    <div className="h-[800px] flex flex-col border rounded-lg overflow-hidden bg-white shadow-sm">
+      {recordingUrl && (
+          <div className=" border-b border-slate-200 bg-slate-50">
+           <RecordingPlayer 
+                url={recordingUrl} 
+                onTimeUpdate={handleTimeUpdate}
+             />
+          </div>
+      )}
       {/* Header */}
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white z-10 shrink-0">
         <h3 className="text-base font-semibold text-slate-800">Conversation Items</h3>
@@ -121,13 +178,13 @@ export function ChatHistoryViewer({ report }) {
         </Badge>
       </div>
       
-      <div className="flex flex-1 min-h-0 overflow-hidden relative">
+      <div className="flex flex-1 min-h-0 overflow-hidden relative pb-2">
         {/* Left Side: Chat List */}
         <div className={cn(
            "h-full transition-all duration-300 ease-in-out flex flex-col",
            selectedItem ? "w-1/2 border-r border-slate-200" : "w-full"
         )}>
-          <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent p-4">
+          <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent  px-2">
             <div className={cn(
                 "space-y-4 transition-all duration-300",
                 selectedItem ? "w-full" : "max-w-3xl mx-auto"
@@ -138,6 +195,8 @@ export function ChatHistoryViewer({ report }) {
                   const isFunctionOutput = item.type === "function_call_output";
                   const isHandoff = item.type === "agent_handoff";
                   const isSelected = selectedItem?.id === item.id || (selectedItem === item);
+                  
+                  const isActive = index === activeItemIndex;
                   
                   const animationProps = {
                     initial: { opacity: 0, y: 15 },
@@ -150,7 +209,11 @@ export function ChatHistoryViewer({ report }) {
                       return (
                           <motion.div 
                             key={item.id || index} 
-                            className="flex justify-start my-6"
+                            ref={el => itemRefs.current[index] = el}
+                            className={cn(
+                                "flex justify-start my-6 transition-all duration-300",
+                                isActive && "scale-[1.02]"
+                            )}
                             {...animationProps}
                           >
                               <div 
@@ -158,7 +221,8 @@ export function ChatHistoryViewer({ report }) {
                                     "px-4 py-2 rounded-lg text-xs text-slate-600 flex items-center gap-2 border shadow-sm cursor-pointer transition-all",
                                     isSelected 
                                         ? "bg-indigo-50 border-indigo-300 ring-1 ring-indigo-200" 
-                                        : "bg-white border-slate-200 hover:border-indigo-300 hover:shadow"
+                                        : "bg-white border-slate-200 hover:border-indigo-300 hover:shadow",
+                                    isActive && "ring-2 ring-indigo-400 border-indigo-400 shadow-md bg-indigo-50/50"
                                 )}
                                 onClick={() => setSelectedItem(item)}
                               >
@@ -174,7 +238,8 @@ export function ChatHistoryViewer({ report }) {
                       return (
                           <motion.div 
                              key={item.id || index} 
-                             className="flex flex-col gap-2 my-3"
+                             ref={el => itemRefs.current[index] = el}
+                             className={cn("flex flex-col gap-2 my-3 transition-all duration-300", isActive && "scale-[1.02]")}
                              {...animationProps}
                           >
                                <div className="flex items-center gap-2 text-xs text-slate-400 font-mono">
@@ -186,7 +251,8 @@ export function ChatHistoryViewer({ report }) {
                                       "group border rounded-lg overflow-hidden transition-all cursor-pointer",
                                       isSelected
                                           ? "border-blue-400 ring-1 ring-blue-200 bg-blue-50/50"
-                                          : "border-slate-200 hover:border-blue-300 hover:shadow-md bg-white"
+                                          : "border-slate-200 hover:border-blue-300 hover:shadow-md bg-white",
+                                      isActive && "ring-2 ring-blue-400 border-blue-500 shadow-md bg-white"
                                   )}
                                   onClick={() => setSelectedItem(item)}
                                >
@@ -207,7 +273,8 @@ export function ChatHistoryViewer({ report }) {
                        return (
                           <motion.div 
                              key={item.id || index} 
-                             className="flex flex-col gap-2 mb-3 pl-8"
+                             ref={el => itemRefs.current[index] = el}
+                             className={cn("flex flex-col gap-2 mb-3 pl-8 transition-all duration-300", isActive && "scale-[1.02]")}
                              {...animationProps}
                           >
                                <div 
@@ -215,7 +282,8 @@ export function ChatHistoryViewer({ report }) {
                                       "group border rounded-lg overflow-hidden transition-all cursor-pointer",
                                       isSelected
                                           ? "border-emerald-400 ring-1 ring-emerald-200 bg-emerald-50/50"
-                                          : "border-slate-200 hover:border-emerald-300 hover:shadow-md bg-white"
+                                          : "border-slate-200 hover:border-emerald-300 hover:shadow-md bg-white",
+                                      isActive && "ring-2 ring-emerald-400 border-emerald-500 shadow-md bg-white"
                                   )}
                                   onClick={() => setSelectedItem(item)}
                                >
@@ -236,11 +304,13 @@ export function ChatHistoryViewer({ report }) {
                   return (
                     <motion.div 
                       key={item.id || index} 
+                      ref={el => itemRefs.current[index] = el}
                       className={cn(
                           "group flex items-start gap-3 p-4 border rounded-lg transition-all cursor-pointer",
                           isSelected 
                               ? "bg-slate-50 border-slate-400 ring-1 ring-slate-200" 
-                              : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-md"
+                              : "bg-white border-slate-200 hover:border-slate-300 hover:shadow-md",
+                          isActive && "ring-2 ring-slate-400 border-slate-500 shadow-md bg-slate-50 scale-[1.02]"
                       )}
                       onClick={() => setSelectedItem(item)}
                       {...animationProps}
