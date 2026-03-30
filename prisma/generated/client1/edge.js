@@ -146,7 +146,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "/home/ritesh/ml-zero/interview/prisma/generated/client1",
+      "value": "/home/aicoe-user/mlzero/interview-meet/prisma/generated/client1",
       "fromEnvVar": null
     },
     "config": {
@@ -160,7 +160,7 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "/home/ritesh/ml-zero/interview/prisma/schema.prisma",
+    "sourceFilePath": "/home/aicoe-user/mlzero/interview-meet/prisma/schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {

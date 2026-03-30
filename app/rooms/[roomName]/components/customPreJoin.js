@@ -356,7 +356,7 @@ export function PreJoin({
                   />
                 </SelectTrigger>
                 <SelectContent className="bg-white border-slate-200 rounded-lg shadow-lg max-h-[200px] overflow-y-auto w-full">
-                  {videoDevices.map((device) => (
+                  {videoDevices.filter(device => device.deviceId).map((device) => (
                     <SelectItem
                       key={device.deviceId}
                       value={device.deviceId}
@@ -405,7 +405,7 @@ export function PreJoin({
                       />
                     </SelectTrigger>
                     <SelectContent className="bg-white border-slate-200 rounded-lg shadow-lg max-h-[200px] overflow-y-auto w-full">
-                      {audioDevices.map((device) => (
+                      {audioDevices.filter(device => device.deviceId).map((device) => (
                         <SelectItem
                           key={device.deviceId}
                           value={device.deviceId}
@@ -435,7 +435,7 @@ export function PreJoin({
                       />
                     </SelectTrigger>
                     <SelectContent className="bg-white border-slate-200 rounded-lg shadow-lg max-h-[200px] overflow-y-auto w-full">
-                      {audioOutputDevices.map((device) => (
+                      {audioOutputDevices.filter(device => device.deviceId).map((device) => (
                         <SelectItem
                           key={device.deviceId}
                           value={device.deviceId}

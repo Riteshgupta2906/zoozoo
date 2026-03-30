@@ -8,22 +8,24 @@ import { ChevronRight, RefreshCw } from "lucide-react";
 import { RefreshProvider, useRefresh } from "../context/RefreshContext";
 
 function RefreshToggle() {
-    const { autoRefresh, setAutoRefresh } = useRefresh();
-    
-    return (
-      <button
-        onClick={() => setAutoRefresh(!autoRefresh)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-          autoRefresh 
-            ? "bg-blue-50 text-blue-700 border border-blue-200" 
-            : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
-        }`}
-      >
-        <RefreshCw className={`w-3.5 h-3.5 ${autoRefresh ? "animate-spin" : ""}`} />
-        {autoRefresh ? "Auto-Refresh On" : "Auto-Refresh Off"}
-      </button>
-    );
-  }
+  const { autoRefresh, setAutoRefresh } = useRefresh();
+
+  return (
+    <button
+      onClick={() => setAutoRefresh(!autoRefresh)}
+      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+        autoRefresh
+          ? "bg-blue-50 text-blue-700 border border-blue-200"
+          : "bg-white text-slate-600 border border-slate-200 hover:text-slate-900"
+      }`}
+    >
+      <RefreshCw
+        className={`w-3.5 h-3.5 ${autoRefresh ? "animate-spin" : ""}`}
+      />
+      {autoRefresh ? "Auto-Refresh On" : "Auto-Refresh Off"}
+    </button>
+  );
+}
 
 function ClientContent({ children }) {
   const pathname = usePathname();
@@ -35,16 +37,24 @@ function ClientContent({ children }) {
   const isStatsPage = pathname.startsWith("/stats/");
 
   if (isRoomPage) {
-    return <><Toaster />{children}</>;
+    return (
+      <>
+        <Toaster />
+        {children}
+      </>
+    );
   }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-slate-100">
       <Toaster />
-      <Sidebar isCollapsed={isCollapsed} toggleSidebar={() => setIsCollapsed(!isCollapsed)} />
-      <div className={`${isCollapsed ? 'ml-20' : 'ml-64'} flex flex-col min-h-screen transition-all duration-300`}>
+      {/* <Sidebar
+        isCollapsed={isCollapsed}
+        toggleSidebar={() => setIsCollapsed(!isCollapsed)}
+      /> */}
+      {/* <div className={`${isCollapsed ? 'ml-20' : 'ml-64'} flex flex-col min-h-screen transition-all duration-300`}>
         {/* Breadcrumb Header */}
-        <header className="sticky top-0 z-10 bg-white/50 backdrop-blur-md border-b border-slate-200 px-8 py-4">
+      {/* <header className="sticky top-0 z-10 bg-white/50 backdrop-blur-md border-b border-slate-200 px-8 py-4">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
                     <span className="text-slate-500">Meet</span>
@@ -60,9 +70,9 @@ function ClientContent({ children }) {
 
                 {isStatsPage && <RefreshToggle />}
           </div>
-        </header>
+        </header> */}
 
-        <div className="flex-1">{children}</div>
+      {/* <div className="flex-1">{children}</div>
         <footer className="border-t border-slate-200 bg-white/80 backdrop-blur-sm py-5 mt-auto">
           <div className="w-full px-8 text-center text-slate-600">
             <p className="text-sm">
@@ -72,7 +82,7 @@ function ClientContent({ children }) {
             </p>
           </div>
         </footer>
-      </div>
+      </div> */}
     </div>
   );
 }
